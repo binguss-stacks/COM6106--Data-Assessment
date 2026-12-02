@@ -1,0 +1,11 @@
+# Large datasets
+Data/Raw/
+Data/Processed/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/

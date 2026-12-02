@@ -7,4 +7,4 @@ Assessment Yash
 
 - How does image resolution affect GPU processing time and memory consumption?
 
-- Can GPU hardware specifications predict the number of images processed per second?s
+- Can GPU hardware specifications predict the number of images processed per second?
