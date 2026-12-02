@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GPU Performance Analytics</title>
+
+    <link rel="stylesheet" href="/static/Style.css">
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script src="/static/Scripts.js" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <h2>GPU Analytics</h2>
+        <p>Data Science Project</p>
+
+        <nav>
+            <a href="#overview">Overview</a>
+            <a href="#performance">GPU Performance</a>
+            <a href="#manufacturers">Manufacturers</a>
+            <a href="#workloads">Rendering Workloads</a>
+            <a href="#correlation">Correlation Analysis</a>
+            <a href="#research">Research Questions</a>
+        </nav>
+
+        <footer>
+            Blender Open Data<br>
+            Version 4.5.0
+        </footer>
+
+    </aside>
+
+    <main>
+
+        <header>
+            <h1>GPU Performance Analytics</h1>
+            <p>Computational performance and statistical analysis</p>
+        </header>
+
+        <section id="overview">
+
+            <div class="statistics">
+
+                <div class="stat-card">
+                    <h3>Total Benchmarks</h3>
+                    <h2 id="total-benchmarks">Loading...</h2>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Unique GPU Names</h3>
+                    <h2 id="unique-gpus">Loading...</h2>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Median Performance</h3>
+                    <h2 id="median-performance">Loading...</h2>
+                    <p>Samples per minute</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Potential Outliers</h3>
+                    <h2 id="potential-outliers">Loading...</h2>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="panel">
+
+            <h2>Dashboard Filters</h2>
+
+            <div class="filters">
+
+                <div>
+                    <label for="manufacturer">Manufacturer</label>
+                    <select id="manufacturer">
+                        <option value="All">All Manufacturers</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="scene">Rendering Scene</label>
+                    <select id="scene"></select>
+                </div>
+
+                <div>
+                    <label for="backend">Processing Backend</label>
+                    <select id="backend">
+                        <option value="All">All Backends</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="metric">Statistical Metric</label>
+                    <select id="metric">
+                        <option value="median">Median</option>
+                        <option value="mean">Mean</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="minimum">Minimum Observations</label>
+                    <input type="number" id="minimum" value="30" min="1">
+                </div>
+
+                <div>
+                    <label for="outliers">
+                        <input type="checkbox" id="outliers" checked>
+                        Include Potential Outliers
+                    </label>
+                </div>
+
+            </div>
+
+            <button id="apply-filters">Apply Filters</button>
+            <button id="reset-filters">Reset Filters</button>
+
+            <p id="status" role="status"></p>
+
+        </section>
+
+        <section class="panel" id="performance">
+
+            <h2>GPU Performance Ranking</h2>
+            <p>Compare computational throughput between GPU models.</p>
+
+            <div id="performance-chart"></div>
+
+        </section>
+
+        <div class="chart-grid">
+
+            <section class="panel" id="manufacturers">
+
+                <h2>Manufacturer Distribution</h2>
+                <p>Representation across the cleaned dataset.</p>
+
+                <div id="manufacturer-chart"></div>
+
+            </section>
+
+            <section class="panel" id="workloads">
+
+                <h2>Rendering Workloads</h2>
+                <p>Performance across rendering scenes.</p>
+
+                <div id="workload-chart"></div>
+
+            </section>
+
+        </div>
+
+        <section class="panel" id="correlation">
+
+            <h2>Spearman Correlation Analysis</h2>
+
+            <p>Relationships between numerical benchmark variables.</p>
+
+            <div id="correlation-chart"></div>
+
+        </section>
+
+        <section class="panel" id="research">
+
+            <h2>Research Questions</h2>
+
+            <article>
+                <h3>Question 1</h3>
+                <p>
+                    How does GPU architecture affect computational
+                    processing performance?
+                </p>
+                <p>Preliminary benchmark analysis completed.</p>
+            </article>
+
+            <article>
+                <h3>Question 2</h3>
+                <p>
+                    What is the relationship between VRAM, memory
+                    bandwidth, core count and GPU performance?
+                </p>
+                <p>Awaiting hardware specifications dataset.</p>
+            </article>
+
+            <article>
+                <h3>Question 3</h3>
+                <p>
+                    Can GPU performance be predicted using
+                    hardware specifications?
+                </p>
+                <p>Predictive modelling pending.</p>
+            </article>
+
+        </section>
+
+        <footer class="main-footer">
+            Data Science Assessment | Blender Open Data
+        </footer>
+
+    </main>
+
+</body>
+</html>
