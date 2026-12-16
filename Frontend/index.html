@@ -7,16 +7,15 @@
 
     <title>GPU Performance Analytics</title>
 
-    <link rel="stylesheet" href="/static/Style.css">
+    <link rel="stylesheet" href="/static/Style.css?v=3">
 
-    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-    <script src="/static/Scripts.js" defer></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+    <script src="/static/Scripts.js?v=3" defer></script>
 </head>
 
 <body>
 
     <aside class="sidebar">
-
         <h2>GPU Analytics</h2>
         <p>Data Science Project</p>
 
@@ -25,15 +24,17 @@
             <a href="#performance">GPU Performance</a>
             <a href="#manufacturers">Manufacturers</a>
             <a href="#workloads">Rendering Workloads</a>
-            <a href="#correlation">Correlation Analysis</a>
-            <a href="#research">Research Questions</a>
+            <a href="#correlation">Benchmark Correlation</a>
+            <a href="#question-one">Q1 - Architecture</a>
+            <a href="#question-two">Q2 - Hardware</a>
+            <a href="#question-three">Q3 - Prediction</a>
         </nav>
 
         <footer>
             Blender Open Data<br>
-            Version 4.5.0
+            GPU Ark Specifications<br>
+            Blender 4.5.0
         </footer>
-
     </aside>
 
     <main>
@@ -76,12 +77,17 @@
 
             <h2>Dashboard Filters</h2>
 
+            <p>
+                Filters apply to the GPU ranking and benchmark
+                correlation charts.
+            </p>
+
             <div class="filters">
 
                 <div>
                     <label for="manufacturer">Manufacturer</label>
                     <select id="manufacturer">
-                        <option value="All">All Manufacturers</option>
+                        <option value="All">All</option>
                     </select>
                 </div>
 
@@ -93,7 +99,7 @@
                 <div>
                     <label for="backend">Processing Backend</label>
                     <select id="backend">
-                        <option value="All">All Backends</option>
+                        <option value="All">All</option>
                     </select>
                 </div>
 
@@ -122,86 +128,245 @@
             <button id="apply-filters">Apply Filters</button>
             <button id="reset-filters">Reset Filters</button>
 
-            <p id="status" role="status"></p>
+            <p id="status" role="status">Initialising dashboard...</p>
 
         </section>
 
         <section class="panel" id="performance">
-
             <h2>GPU Performance Ranking</h2>
-            <p>Compare computational throughput between GPU models.</p>
-
             <div id="performance-chart"></div>
-
         </section>
 
         <div class="chart-grid">
 
             <section class="panel" id="manufacturers">
-
                 <h2>Manufacturer Distribution</h2>
-                <p>Representation across the cleaned dataset.</p>
-
                 <div id="manufacturer-chart"></div>
-
             </section>
 
             <section class="panel" id="workloads">
-
                 <h2>Rendering Workloads</h2>
-                <p>Performance across rendering scenes.</p>
-
                 <div id="workload-chart"></div>
-
             </section>
 
         </div>
 
         <section class="panel" id="correlation">
-
-            <h2>Spearman Correlation Analysis</h2>
-
-            <p>Relationships between numerical benchmark variables.</p>
-
+            <h2>Benchmark Correlation</h2>
             <div id="correlation-chart"></div>
-
         </section>
 
-        <section class="panel" id="research">
+        <div id="research">
 
-            <h2>Research Questions</h2>
+            <header>
+                <h1>Research Questions</h1>
 
-            <article>
-                <h3>Question 1</h3>
+                <p>
+                    NVIDIA GPUs | Blender 4.5.0 | Monster | OptiX.
+                    Hardware specification matches remain provisional.
+                </p>
+            </header>
+
+            <section class="panel" id="question-one">
+
+                <h2>Question 1 - GPU Architecture</h2>
+
                 <p>
                     How does GPU architecture affect computational
                     processing performance?
                 </p>
-                <p>Preliminary benchmark analysis completed.</p>
-            </article>
 
-            <article>
-                <h3>Question 2</h3>
+                <div id="architecture-chart"></div>
+
+                <article class="research-result">
+
+                    <h3>Findings</h3>
+
+                    <p>
+                        Blackwell 2.0 achieved a median performance
+                        of 3,060.70 samples per minute, compared
+                        with 145.15 for Maxwell 2.0.
+                    </p>
+
+                    <p>
+                        Kruskal-Wallis H: 55.518496<br>
+                        P-value: 1.021 × 10<sup>-10</sup>
+                    </p>
+
+                    <p>
+                        Statistically significant differences exist
+                        between the tested architecture groups.
+                        This does not establish architecture alone
+                        as the cause of these differences.
+                    </p>
+
+                </article>
+
+            </section>
+
+            <section class="panel" id="question-two">
+
+                <h2>Question 2 - Hardware Specifications</h2>
+
                 <p>
                     What is the relationship between VRAM, memory
                     bandwidth, core count and GPU performance?
                 </p>
-                <p>Awaiting hardware specifications dataset.</p>
-            </article>
 
-            <article>
-                <h3>Question 3</h3>
+                <div class="filters">
+
+                    <div>
+                        <label for="correlation-method">
+                            Correlation Method
+                        </label>
+
+                        <select id="correlation-method">
+                            <option value="spearman">Spearman</option>
+                            <option value="pearson">Pearson</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div id="hardware-correlation-chart"></div>
+
+                <article class="research-result">
+
+                    <h3>Findings</h3>
+
+                    <p>Spearman correlation coefficients:</p>
+
+                    <ul>
+                        <li>GPU cores: 0.927</li>
+                        <li>VRAM: 0.864</li>
+                        <li>Memory bandwidth: 0.833</li>
+                        <li>FP32 performance: 0.961</li>
+                    </ul>
+
+                    <p>
+                        These features demonstrate strong positive
+                        relationships with performance. Correlation
+                        does not establish causation.
+                    </p>
+
+                </article>
+
+            </section>
+
+            <section class="panel" id="question-three">
+
+                <h2>Question 3 - Performance Prediction</h2>
+
                 <p>
                     Can GPU performance be predicted using
                     hardware specifications?
                 </p>
-                <p>Predictive modelling pending.</p>
-            </article>
 
-        </section>
+                <div id="model-comparison-chart"></div>
+                <div id="prediction-comparison-chart"></div>
+
+                <article class="research-result">
+
+                    <h3>Findings</h3>
+
+                    <p>
+                        Selected model: Ridge Regression<br>
+                        Test R²: 0.9619<br>
+                        Cross-validation R²: 0.9464<br>
+                        Mean Absolute Error: 245.40 samples per minute
+                    </p>
+
+                    <p>
+                        The model was trained on 62 GPU hardware
+                        groups and tested on 16 held-out groups.
+                        Results are provisional and some older
+                        GPUs have larger relative prediction errors.
+                    </p>
+
+                </article>
+
+                <h2>GPU Performance Calculator</h2>
+
+                <p>
+                    Estimate NVIDIA GPU performance using
+                    the Monster workload and OptiX backend.
+                </p>
+
+                <form id="prediction-form">
+
+                    <div class="filters">
+
+                        <div>
+                            <label for="gpu_cores">GPU Cores</label>
+                            <input type="number" id="gpu_cores"
+                                value="16384" min="1" step="1" required>
+                        </div>
+
+                        <div>
+                            <label for="vram_gb">VRAM (GB)</label>
+                            <input type="number" id="vram_gb"
+                                value="24" min="0.01" step="any" required>
+                        </div>
+
+                        <div>
+                            <label for="bandwidth_gbs">
+                                Memory Bandwidth (GB/s)
+                            </label>
+                            <input type="number" id="bandwidth_gbs"
+                                value="1008" min="0.01" step="any" required>
+                        </div>
+
+                        <div>
+                            <label for="boost_clock">Boost Clock (MHz)</label>
+                            <input type="number" id="boost_clock"
+                                value="2520" min="1" step="any" required>
+                        </div>
+
+                        <div>
+                            <label for="tdp_watts">TDP (Watts)</label>
+                            <input type="number" id="tdp_watts"
+                                value="450" min="0.01" step="any" required>
+                        </div>
+
+                        <div>
+                            <label for="fp32_performance">
+                                FP32 Performance (TFLOPS*)
+                            </label>
+                            <input type="number" id="fp32_performance"
+                                value="82.58" min="0.0001"
+                                step="any" required>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" id="predict-button">
+                        Predict Performance
+                    </button>
+
+                </form>
+
+                <div class="research-result" aria-live="polite">
+
+                    <h3>Predicted Performance</h3>
+                    <h2 id="prediction-result">--</h2>
+                    <p>Samples per minute</p>
+                    <p id="prediction-status" role="status"></p>
+                    <div id="prediction-warnings"></div>
+
+                </div>
+
+                <p>
+                    Predictions are estimates, not guaranteed results.
+                    *FP32 dataset units require source verification.
+                </p>
+
+            </section>
+
+        </div>
 
         <footer class="main-footer">
-            Data Science Assessment | Blender Open Data
+            Data Science Assessment | Blender Open Data |
+            GPU Ark Specifications
         </footer>
 
     </main>

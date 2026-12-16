@@ -6,34 +6,25 @@
 const chartConfig = {
     responsive: true,
     displaylogo: false,
-    scrollZoom: true,
-    toImageButtonOptions: {
-        format: "png",
-        filename: "gpu_analysis",
-        scale: 2
-    }
+    scrollZoom: false
 };
 
 const chartLayout = {
     paper_bgcolor: "#1e293b",
     plot_bgcolor: "#1e293b",
-
     font: {
         color: "#f1f5f9",
         family: "Arial"
     },
-
     margin: {
         l: 60,
         r: 30,
-        t: 30,
+        t: 40,
         b: 60
     },
-
     xaxis: {
         gridcolor: "#334155"
     },
-
     yaxis: {
         gridcolor: "#334155"
     }
@@ -48,9 +39,30 @@ const colours = [
     "#14b8a6"
 ];
 
+const featureLabels = {
+    gpu_cores: "GPU Cores",
+    vram_gb: "VRAM",
+    bandwidth_gbs: "Memory Bandwidth",
+    boost_clock: "Boost Clock",
+    tdp_watts: "TDP",
+    fp32_performance: "FP32 Performance",
+    samples_per_minute: "GPU Performance"
+};
+
+
 // ==========================================
-// 2. API COMMUNICATION
+// 2. HELPER FUNCTIONS
 // ==========================================
+
+function element(id) {
+    return document.getElementById(id);
+}
+
+function formatNumber(value, decimals = 0) {
+    return Number(value).toLocaleString("en-GB", {
+        maximumFractionDigits: decimals
+    });
+}
 
 async function fetchData(endpoint) {
 
@@ -58,81 +70,92 @@ async function fetchData(endpoint) {
 
     if (!response.ok) {
         throw new Error(
-            `API request failed: ${response.status}`
+            `${endpoint}: HTTP ${response.status}`
         );
     }
 
     return await response.json();
 }
 
-function formatNumber(value, decimals = 0) {
+async function drawChart(id, traces, layout = {}) {
 
-    return Number(value).toLocaleString("en-GB", {
-        maximumFractionDigits: decimals
-    });
+    if (typeof Plotly === "undefined") {
+        throw new Error("Plotly failed to load.");
+    }
+
+    await Plotly.react(
+        id,
+        traces,
+        {
+            ...chartLayout,
+            ...layout
+        },
+        chartConfig
+    );
 }
 
+async function safeLoad(loader, targetId) {
+
+    try {
+
+        await loader();
+
+        return true;
+
+    } catch (error) {
+
+        console.error(error);
+
+        const target = element(targetId);
+
+        if (target) {
+            target.textContent =
+                "Unable to load: " + error.message;
+        }
+
+        return false;
+    }
+}
+
+
 // ==========================================
-// 3. LOAD DATASET OVERVIEW
+// 3. DATASET OVERVIEW
 // ==========================================
 
 async function loadOverview() {
 
     const data = await fetchData("/api/overview");
 
-    document.getElementById(
-        "total-benchmarks"
-    ).textContent = formatNumber(
-        data.total_benchmarks
-    );
+    element("total-benchmarks").textContent =
+        formatNumber(data.total_benchmarks);
 
-    document.getElementById(
-        "unique-gpus"
-    ).textContent = formatNumber(
-        data.unique_gpus
-    );
+    element("unique-gpus").textContent =
+        formatNumber(data.unique_gpus);
 
-    document.getElementById(
-        "median-performance"
-    ).textContent = formatNumber(
-        data.median_performance, 2
-    );
+    element("median-performance").textContent =
+        formatNumber(data.median_performance, 2);
 
-    document.getElementById(
-        "potential-outliers"
-    ).textContent = formatNumber(
-        data.potential_outliers
-    );
+    element("potential-outliers").textContent =
+        formatNumber(data.potential_outliers);
 }
 
+
 // ==========================================
-// 4. LOAD FILTER OPTIONS
+// 4. DASHBOARD FILTERS
 // ==========================================
 
 function populateSelect(id, values, includeAll) {
 
-    const select = document.getElementById(id);
+    const select = element(id);
 
     select.replaceChildren();
 
     if (includeAll) {
-
-        const option = document.createElement("option");
-
-        option.value = "All";
-        option.textContent = "All";
-
-        select.appendChild(option);
+        select.add(new Option("All", "All"));
     }
 
     values.forEach(value => {
-
-        const option = document.createElement("option");
-
-        option.value = value;
-        option.textContent = value;
-
-        select.appendChild(option);
+        select.add(new Option(value, value));
     });
 }
 
@@ -158,74 +181,74 @@ async function loadFilters() {
         true
     );
 
-    document.getElementById("scene").value = "monster";
-
-    document.getElementById("backend").value = "OPTIX";
+    element("scene").value = "monster";
+    element("backend").value = "OPTIX";
 }
-
-// ==========================================
-// 5. RETRIEVE SELECTED FILTERS
-// ==========================================
 
 function getFilters() {
 
-    const minimum = Math.max(
-        1,
-        parseInt(
-            document.getElementById("minimum").value
-        ) || 30
-    );
-
     return new URLSearchParams({
 
-        manufacturer:
-            document.getElementById("manufacturer").value,
+        manufacturer: element("manufacturer").value,
 
-        scene:
-            document.getElementById("scene").value,
+        scene: element("scene").value,
 
-        backend:
-            document.getElementById("backend").value,
+        backend: element("backend").value,
 
-        metric:
-            document.getElementById("metric").value,
+        metric: element("metric").value,
 
-        minimum: minimum,
+        minimum: Math.max(
+            1,
+            parseInt(element("minimum").value, 10) || 30
+        ),
 
-        outliers:
-            document.getElementById("outliers").checked
+        outliers: element("outliers").checked
     });
 }
 
+function resetFilters() {
+
+    element("manufacturer").value = "All";
+    element("scene").value = "monster";
+    element("backend").value = "OPTIX";
+    element("metric").value = "median";
+    element("minimum").value = 30;
+    element("outliers").checked = true;
+
+    updateDashboard();
+}
+
+
 // ==========================================
-// 6. GPU PERFORMANCE GRAPH
+// 5. GPU PERFORMANCE RANKING
 // ==========================================
 
-async function loadPerformance(filters) {
+async function loadPerformance() {
+
+    const filters = getFilters();
 
     const data = await fetchData(
-        `/api/performance?${filters.toString()}`
+        `/api/performance?${filters}`
     );
 
     const metric = filters.get("metric");
 
     if (data.length === 0) {
 
-        Plotly.react(
+        await drawChart(
             "performance-chart",
             [],
             {
-                ...chartLayout,
+                height: 400,
                 annotations: [{
                     text: "No GPUs match the selected filters.",
-                    showarrow: false,
                     x: 0.5,
                     y: 0.5,
                     xref: "paper",
-                    yref: "paper"
+                    yref: "paper",
+                    showarrow: false
                 }]
-            },
-            chartConfig
+            }
         );
 
         return;
@@ -233,111 +256,84 @@ async function loadPerformance(filters) {
 
     const ranked = [...data].reverse();
 
-    const trace = {
-
-        type: "bar",
-        orientation: "h",
-
-        x: ranked.map(gpu => gpu[metric]),
-        y: ranked.map(gpu => gpu.gpu_name),
-
-        customdata: ranked.map(gpu => [
-            gpu.count,
-            gpu.mean,
-            gpu.median,
-            gpu.std
-        ]),
-
-        marker: {
-            color: "#38bdf8"
-        },
-
-        hovertemplate:
-            "<b>%{y}</b><br>" +
-            "Performance: %{x:.2f}<br>" +
-            "Observations: %{customdata[0]}<br>" +
-            "Mean: %{customdata[1]:.2f}<br>" +
-            "Median: %{customdata[2]:.2f}<br>" +
-            "Standard deviation: %{customdata[3]:.2f}" +
-            "<extra></extra>"
-    };
-
-    const layout = {
-
-        ...chartLayout,
-
-        height: Math.max(
-            600,
-            ranked.length * 28 + 100
-        ),
-
-        margin: {
-            l: 220,
-            r: 30,
-            t: 40,
-            b: 60
-        },
-
-        xaxis: {
-            title: `${metric} samples per minute`,
-            gridcolor: "#334155"
-        },
-
-        yaxis: {
-            automargin: true
-        },
-
-        title: {
-            text: `${filters.get("scene")} | ${filters.get("backend")}`,
-            font: { size: 15 }
-        }
-    };
-
-    Plotly.react(
+    await drawChart(
         "performance-chart",
-        [trace],
-        layout,
-        chartConfig
+        [{
+            type: "bar",
+            orientation: "h",
+
+            x: ranked.map(item => item[metric]),
+            y: ranked.map(item => item.gpu_name),
+
+            customdata: ranked.map(item => item.count),
+
+            marker: {
+                color: "#38bdf8"
+            },
+
+            hovertemplate:
+                "%{y}<br>" +
+                "Performance: %{x:.2f}<br>" +
+                "Observations: %{customdata}" +
+                "<extra></extra>"
+        }],
+        {
+            height: Math.max(
+                600,
+                ranked.length * 28 + 100
+            ),
+
+            margin: {
+                l: 220,
+                r: 30,
+                t: 40,
+                b: 60
+            },
+
+            xaxis: {
+                title: `${metric} samples per minute`,
+                gridcolor: "#334155"
+            },
+
+            yaxis: {
+                automargin: true
+            }
+        }
     );
 }
 
+
 // ==========================================
-// 7. MANUFACTURER DISTRIBUTION
+// 6. MANUFACTURER DISTRIBUTION
 // ==========================================
 
 async function loadManufacturers() {
 
     const data = await fetchData("/api/manufacturers");
 
-    const trace = {
-
-        type: "pie",
-
-        labels: data.map(item => item.manufacturer),
-
-        values: data.map(item => item.count),
-
-        hole: 0.55,
-
-        marker: {
-            colors: colours
-        },
-
-        textinfo: "percent",
-
-        hovertemplate:
-            "%{label}<br>" +
-            "Benchmarks: %{value:,}<br>" +
-            "Percentage: %{percent}" +
-            "<extra></extra>"
-    };
-
-    Plotly.react(
+    await drawChart(
         "manufacturer-chart",
-        [trace],
-        {
-            ...chartLayout,
+        [{
+            type: "pie",
 
+            labels: data.map(item => item.manufacturer),
+            values: data.map(item => item.count),
+
+            hole: 0.55,
+
+            marker: {
+                colors: colours
+            },
+
+            textinfo: "percent",
+
+            hovertemplate:
+                "%{label}<br>" +
+                "Benchmarks: %{value:,}<br>" +
+                "Percentage: %{percent}" +
+                "<extra></extra>"
+        }],
+        {
             height: 380,
 
             margin: {
@@ -350,127 +346,117 @@ async function loadManufacturers() {
             legend: {
                 orientation: "h"
             }
-        },
-        chartConfig
+        }
     );
 }
 
+
 // ==========================================
-// 8. RENDERING WORKLOAD COMPARISON
+// 7. RENDERING WORKLOADS
 // ==========================================
 
 async function loadWorkloads() {
 
     const data = await fetchData("/api/workloads");
 
-    const medianTrace = {
-
-        type: "bar",
-
-        name: "Median",
-
-        x: data.map(item => item.scene),
-
-        y: data.map(item => item.median),
-
-        marker: {
-            color: "#38bdf8"
-        }
-    };
-
-    const meanTrace = {
-
-        type: "bar",
-
-        name: "Mean",
-
-        x: data.map(item => item.scene),
-
-        y: data.map(item => item.mean),
-
-        marker: {
-            color: "#a78bfa"
-        }
-    };
-
-    Plotly.react(
+    await drawChart(
         "workload-chart",
-        [medianTrace, meanTrace],
+        [
+            {
+                type: "bar",
+                name: "Median",
+                x: data.map(item => item.scene),
+                y: data.map(item => item.median),
+                marker: {
+                    color: "#38bdf8"
+                }
+            },
+            {
+                type: "bar",
+                name: "Mean",
+                x: data.map(item => item.scene),
+                y: data.map(item => item.mean),
+                marker: {
+                    color: "#a78bfa"
+                }
+            }
+        ],
         {
-            ...chartLayout,
-
             height: 380,
-
             barmode: "group",
 
             yaxis: {
                 title: "Samples per minute",
                 gridcolor: "#334155"
             }
-        },
-        chartConfig
+        }
     );
 }
 
+
 // ==========================================
-// 9. SPEARMAN CORRELATION HEATMAP
+// 8. CORRELATION HEATMAP HELPER
 // ==========================================
 
-async function loadCorrelation(filters) {
+async function drawHeatmap(id, data, title) {
 
-    const data = await fetchData(
-        `/api/correlation?${filters.toString()}`
+    const labels = data.labels.map(label =>
+        featureLabels[label] || label.replaceAll("_", " ")
     );
 
-    const labels = data.labels.map(
-        label => label.replaceAll("_", " ")
-    );
+    await drawChart(
+        id,
+        [{
+            type: "heatmap",
 
-    const trace = {
+            x: labels,
+            y: labels,
+            z: data.values,
 
-        type: "heatmap",
+            zmin: -1,
+            zmax: 1,
 
-        x: labels,
-        y: labels,
-        z: data.values,
+            colorscale: [
+                [0, "#991b1b"],
+                [0.5, "#334155"],
+                [1, "#1d4ed8"]
+            ],
 
-        zmin: -1,
-        zmax: 1,
+            text: data.values.map(row =>
+                row.map(value =>
+                    value === null
+                        ? "N/A"
+                        : Number(value).toFixed(2)
+                )
+            ),
 
-        colorscale: [
-            [0, "#dc2626"],
-            [0.5, "#f8fafc"],
-            [1, "#2563eb"]
-        ],
+            texttemplate: "%{text}",
 
-        text: data.values.map(row =>
-            row.map(value =>
-                value === null ? "N/A" : value.toFixed(2)
-            )
-        ),
+            textfont: {
+                color: "#ffffff"
+            },
 
-        texttemplate: "%{text}",
-
-        hovertemplate:
-            "%{x}<br>" +
-            "%{y}<br>" +
-            "Correlation: %{z:.3f}" +
-            "<extra></extra>"
-    };
-
-    Plotly.react(
-        "correlation-chart",
-        [trace],
+            hovertemplate:
+                "%{x}<br>" +
+                "%{y}<br>" +
+                "Correlation: %{z:.3f}" +
+                "<extra></extra>"
+        }],
         {
-            ...chartLayout,
+            height: 520,
 
-            height: 480,
+            title: {
+                text: title,
+                font: {
+                    size: 15
+                }
+            },
 
             margin: {
                 l: 150,
                 r: 40,
-                t: 30,
-                b: 150
+                t: 50,
+                b: 140
             },
 
             xaxis: {
@@ -482,50 +468,426 @@ async function loadCorrelation(filters) {
                 autorange: "reversed",
                 automargin: true
             }
-        },
-        chartConfig
+        }
     );
 }
 
+
 // ==========================================
-// 10. APPLY DASHBOARD FILTERS
+// 9. BENCHMARK CORRELATION
 // ==========================================
 
-async function updateDashboard() {
+async function loadCorrelation() {
 
-    const status = document.getElementById("status");
+    const filters = getFilters();
 
-    const applyButton = document.getElementById(
-        "apply-filters"
+    const data = await fetchData(
+        `/api/correlation?${filters}`
     );
 
-    const resetButton = document.getElementById(
-        "reset-filters"
+    await drawHeatmap(
+        "correlation-chart",
+        data,
+        "Spearman Benchmark Correlation"
+    );
+}
+
+
+// ==========================================
+// 10. QUESTION 1 - GPU ARCHITECTURE
+// ==========================================
+
+async function loadArchitecture() {
+
+    const data = await fetchData("/api/architecture");
+
+    const ranked = [...data].sort(
+        (a, b) =>
+            a.median_performance - b.median_performance
     );
 
-    status.textContent = "Updating graphs...";
+    await drawChart(
+        "architecture-chart",
+        [{
+            type: "bar",
+            orientation: "h",
 
-    applyButton.disabled = true;
-    resetButton.disabled = true;
+            x: ranked.map(item => item.median_performance),
+
+            y: ranked.map(item =>
+                item.architecture || item["Unnamed: 0"]
+            ),
+
+            customdata: ranked.map(item => [
+                item.gpu_models,
+                item.benchmark_records
+            ]),
+
+            marker: {
+                color: "#38bdf8"
+            },
+
+            hovertemplate:
+                "%{y}<br>" +
+                "Median performance: %{x:.2f}<br>" +
+                "GPU models: %{customdata[0]}<br>" +
+                "Benchmark records: %{customdata[1]}" +
+                "<extra></extra>"
+        }],
+        {
+            height: 400,
+
+            margin: {
+                l: 150,
+                r: 30,
+                t: 40,
+                b: 60
+            },
+
+            xaxis: {
+                title: "Median samples per minute",
+                gridcolor: "#334155"
+            },
+
+            yaxis: {
+                automargin: true
+            }
+        }
+    );
+}
+
+
+// ==========================================
+// 11. QUESTION 2 - HARDWARE CORRELATION
+// ==========================================
+
+async function loadHardwareCorrelation() {
+
+    const method = element("correlation-method").value;
+
+    const data = await fetchData(
+        `/api/hardware-correlation?method=${method}`
+    );
+
+    const title = method === "pearson"
+        ? "Pearson Hardware Correlation"
+        : "Spearman Hardware Correlation";
+
+    await drawHeatmap(
+        "hardware-correlation-chart",
+        data,
+        title
+    );
+}
+
+
+// ==========================================
+// 12. QUESTION 3 - MODEL COMPARISON
+// ==========================================
+
+async function loadModelComparison() {
+
+    const data = await fetchData("/api/model-results");
+
+    await drawChart(
+        "model-comparison-chart",
+        [
+            {
+                type: "bar",
+                name: "Test R²",
+                x: data.map(item => item.model),
+                y: data.map(item => item.test_r2),
+                marker: {
+                    color: "#38bdf8"
+                }
+            },
+            {
+                type: "bar",
+                name: "Cross-validation R²",
+                x: data.map(item => item.model),
+                y: data.map(item => item.cv_r2),
+                marker: {
+                    color: "#a78bfa"
+                }
+            }
+        ],
+        {
+            height: 420,
+
+            title: {
+                text: "Machine Learning Model Comparison",
+                font: {
+                    size: 15
+                }
+            },
+
+            barmode: "group",
+
+            xaxis: {
+                automargin: true
+            },
+
+            yaxis: {
+                title: "R² Score",
+                gridcolor: "#334155",
+                zeroline: true
+            },
+
+            legend: {
+                orientation: "h"
+            }
+        }
+    );
+}
+
+
+// ==========================================
+// 13. ACTUAL VS PREDICTED PERFORMANCE
+// ==========================================
+
+async function loadPredictionComparison() {
+
+    const data = await fetchData("/api/predictions");
+
+    if (data.length === 0) {
+        throw new Error("No prediction results available.");
+    }
+
+    const actual = data.map(
+        item => item.actual_performance
+    );
+
+    const predicted = data.map(
+        item => item.selected_model_prediction
+    );
+
+    const maximum = Math.max(
+        ...actual,
+        ...predicted
+    ) * 1.05;
+
+    const minimum = Math.min(
+        0,
+        ...actual,
+        ...predicted
+    );
+
+    await drawChart(
+        "prediction-comparison-chart",
+        [
+            {
+                type: "scatter",
+                mode: "markers",
+                name: "Ridge Regression",
+
+                x: actual,
+                y: predicted,
+
+                text: data.map(item => item.gpu_name),
+
+                marker: {
+                    color: "#38bdf8",
+                    size: 10
+                },
+
+                hovertemplate:
+                    "%{text}<br>" +
+                    "Actual: %{x:.2f}<br>" +
+                    "Predicted: %{y:.2f}" +
+                    "<extra></extra>"
+            },
+            {
+                type: "scatter",
+                mode: "lines",
+                name: "Perfect Prediction",
+
+                x: [minimum, maximum],
+                y: [minimum, maximum],
+
+                line: {
+                    color: "#22c55e",
+                    dash: "dash"
+                },
+
+                hoverinfo: "skip"
+            }
+        ],
+        {
+            height: 450,
+
+            title: {
+                text: "Actual vs Predicted Performance",
+                font: {
+                    size: 15
+                }
+            },
+
+            xaxis: {
+                title: "Actual samples per minute",
+                gridcolor: "#334155",
+                range: [minimum, maximum]
+            },
+
+            yaxis: {
+                title: "Predicted samples per minute",
+                gridcolor: "#334155",
+                range: [minimum, maximum]
+            },
+
+            legend: {
+                orientation: "h"
+            }
+        }
+    );
+}
+
+
+// ==========================================
+// 14. GPU PERFORMANCE CALCULATOR
+// ==========================================
+
+async function predictPerformance(event) {
+
+    event.preventDefault();
+
+    const button = element("predict-button");
+    const result = element("prediction-result");
+    const status = element("prediction-status");
+    const warnings = element("prediction-warnings");
+
+    const features = [
+        "gpu_cores",
+        "vram_gb",
+        "bandwidth_gbs",
+        "boost_clock",
+        "tdp_watts",
+        "fp32_performance"
+    ];
+
+    const payload = {};
+
+    result.textContent = "--";
+    warnings.replaceChildren();
+
+    for (const feature of features) {
+
+        const value = Number(element(feature).value);
+
+        if (!Number.isFinite(value) || value <= 0) {
+
+            status.textContent =
+                `Invalid value for ${feature}.`;
+
+            return;
+        }
+
+        if (
+            feature === "gpu_cores" &&
+            !Number.isInteger(value)
+        ) {
+            status.textContent =
+                "GPU cores must be a whole number.";
+
+            return;
+        }
+
+        payload[feature] = value;
+    }
+
+    button.disabled = true;
+    status.textContent = "Generating prediction...";
 
     try {
 
-        const filters = getFilters();
+        const response = await fetch("/api/predict", {
 
-        await Promise.all([
-            loadPerformance(filters),
-            loadCorrelation(filters)
-        ]);
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (Array.isArray(data.warnings)) {
+
+            data.warnings.forEach(message => {
+
+                const paragraph =
+                    document.createElement("p");
+
+                paragraph.textContent = message;
+
+                warnings.appendChild(paragraph);
+            });
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || "Prediction failed."
+            );
+        }
+
+        result.textContent = formatNumber(
+            data.predicted_performance,
+            2
+        );
 
         status.textContent =
-            "GPU ranking and correlation filters applied.";
+            `${data.model} | ${data.scene} | ${data.backend}`;
+
+        if (data.disclaimer) {
+
+            const paragraph =
+                document.createElement("p");
+
+            paragraph.textContent = data.disclaimer;
+
+            warnings.appendChild(paragraph);
+        }
 
     } catch (error) {
 
         console.error(error);
 
         status.textContent =
-            "Unable to load graphs: " + error.message;
+            "Prediction error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+
+// ==========================================
+// 15. UPDATE DASHBOARD FILTERS
+// ==========================================
+
+async function updateDashboard() {
+
+    const status = element("status");
+    const applyButton = element("apply-filters");
+    const resetButton = element("reset-filters");
+
+    status.textContent = "Updating dashboard...";
+
+    applyButton.disabled = true;
+    resetButton.disabled = true;
+
+    try {
+
+        const results = await Promise.all([
+            safeLoad(loadPerformance, "performance-chart"),
+            safeLoad(loadCorrelation, "correlation-chart")
+        ]);
+
+        status.textContent = results.every(Boolean)
+            ? "Dashboard filters applied."
+            : "Some graphs failed to load. Check the graph messages.";
 
     } finally {
 
@@ -534,86 +896,114 @@ async function updateDashboard() {
     }
 }
 
+
 // ==========================================
-// 11. RESET FILTERS
+// 16. INITIALISE DASHBOARD
 // ==========================================
 
-function resetFilters() {
+async function initialiseDashboard() {
 
-    document.getElementById(
-        "manufacturer"
-    ).value = "All";
+    console.log("GPU dashboard JavaScript started.");
 
-    document.getElementById(
-        "scene"
-    ).value = "monster";
+    const status = element("status");
 
-    document.getElementById(
-        "backend"
-    ).value = "OPTIX";
+    status.textContent = "Loading dashboard...";
 
-    document.getElementById(
-        "metric"
-    ).value = "median";
+    element("apply-filters").addEventListener(
+        "click",
+        updateDashboard
+    );
 
-    document.getElementById(
-        "minimum"
-    ).value = 30;
+    element("reset-filters").addEventListener(
+        "click",
+        resetFilters
+    );
 
-    document.getElementById(
-        "outliers"
-    ).checked = true;
+    element("prediction-form").addEventListener(
+        "submit",
+        predictPerformance
+    );
 
-    updateDashboard();
+    element("correlation-method").addEventListener(
+        "change",
+        () => safeLoad(
+            loadHardwareCorrelation,
+            "hardware-correlation-chart"
+        )
+    );
+
+    try {
+
+        await loadOverview();
+        await loadFilters();
+
+    } catch (error) {
+
+        console.error(error);
+
+        status.textContent =
+            "Dataset loading error: " + error.message;
+
+        return;
+    }
+
+    if (typeof Plotly === "undefined") {
+
+        status.textContent =
+            "Plotly failed to load. Check your internet connection.";
+
+        return;
+    }
+
+    const results = await Promise.all([
+
+        safeLoad(
+            loadPerformance,
+            "performance-chart"
+        ),
+
+        safeLoad(
+            loadManufacturers,
+            "manufacturer-chart"
+        ),
+
+        safeLoad(
+            loadWorkloads,
+            "workload-chart"
+        ),
+
+        safeLoad(
+            loadCorrelation,
+            "correlation-chart"
+        ),
+
+        safeLoad(
+            loadArchitecture,
+            "architecture-chart"
+        ),
+
+        safeLoad(
+            loadHardwareCorrelation,
+            "hardware-correlation-chart"
+        ),
+
+        safeLoad(
+            loadModelComparison,
+            "model-comparison-chart"
+        ),
+
+        safeLoad(
+            loadPredictionComparison,
+            "prediction-comparison-chart"
+        )
+    ]);
+
+    status.textContent = results.every(Boolean)
+        ? "Dashboard loaded successfully."
+        : "Some graphs failed to load. Check the graph messages.";
 }
-
-// ==========================================
-// 12. INITIALISE DASHBOARD
-// ==========================================
 
 document.addEventListener(
     "DOMContentLoaded",
-    async () => {
-
-        const status = document.getElementById("status");
-
-        try {
-
-            if (typeof Plotly === "undefined") {
-                throw new Error("Plotly failed to load.");
-            }
-
-            status.textContent = "Loading dashboard...";
-
-            await Promise.all([
-                loadOverview(),
-                loadFilters(),
-                loadManufacturers(),
-                loadWorkloads()
-            ]);
-
-            await updateDashboard();
-
-            document.getElementById(
-                "apply-filters"
-            ).addEventListener(
-                "click",
-                updateDashboard
-            );
-
-            document.getElementById(
-                "reset-filters"
-            ).addEventListener(
-                "click",
-                resetFilters
-            );
-
-        } catch (error) {
-
-            console.error(error);
-
-            status.textContent =
-                "Dashboard error: " + error.message;
-        }
-    }
+    initialiseDashboard
 );

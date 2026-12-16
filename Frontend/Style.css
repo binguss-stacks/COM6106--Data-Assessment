@@ -62,7 +62,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 35px;
+    margin-top: 30px;
 }
 
 .sidebar nav a {
@@ -265,19 +265,42 @@ button:disabled {
    INTERACTIVE GRAPHS
 ========================================= */
 
-#performance-chart {
+#performance-chart,
+#manufacturer-chart,
+#workload-chart,
+#correlation-chart,
+#architecture-chart,
+#hardware-correlation-chart,
+#model-comparison-chart,
+#prediction-comparison-chart {
     width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#performance-chart {
     min-height: 600px;
 }
 
 #manufacturer-chart,
 #workload-chart {
-    width: 100%;
     min-height: 350px;
 }
 
-#correlation-chart {
-    width: 100%;
+#correlation-chart,
+#hardware-correlation-chart {
+    min-height: 520px;
+}
+
+#architecture-chart {
+    min-height: 400px;
+}
+
+#model-comparison-chart {
+    min-height: 420px;
+}
+
+#prediction-comparison-chart {
     min-height: 450px;
 }
 
@@ -285,18 +308,66 @@ button:disabled {
    RESEARCH QUESTIONS
 ========================================= */
 
-article {
-    padding: 15px 20px;
-    margin-bottom: 15px;
-    background: var(--background);
-    border-left: 3px solid var(--primary);
-    border-radius: 5px;
+#research {
+    margin-top: 40px;
 }
 
-article h3 {
+#research header h1 {
+    color: var(--primary);
+}
+
+.research-result {
+    background: var(--background);
+    border-left: 3px solid var(--primary);
+    border-radius: 6px;
+    padding: 20px;
+    margin-top: 20px;
+    margin-bottom: 25px;
+}
+
+.research-result h3 {
     color: var(--primary);
     margin-top: 0;
 }
+
+.research-result p,
+.research-result li {
+    color: var(--text);
+    font-size: 14px;
+}
+
+/* =========================================
+   PERFORMANCE PREDICTOR
+========================================= */
+
+#prediction-form {
+    margin-top: 25px;
+}
+
+#prediction-result {
+    font-size: 36px;
+    color: var(--primary);
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+#prediction-status {
+    color: var(--primary);
+    font-size: 13px;
+}
+
+#prediction-warnings p {
+    color: #fbbf24;
+    font-size: 13px;
+}
+
+#predict-button {
+    margin-top: 10px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
 
 .main-footer {
     text-align: center;
@@ -353,4 +424,28 @@ article h3 {
     .panel {
         padding: 15px;
     }
+
+    .research-result {
+        padding: 15px;
+    }
+
+    #prediction-result {
+        font-size: 28px;
+    }
+
+    #predict-button {
+        width: 100%;
+    }
 }
+
+@media (prefers-reduced-motion: reduce) {
+
+    html {
+        scroll-behavior: auto;
+    }
+
+    .sidebar nav a {
+        transition: none;
+    }
+}
+
