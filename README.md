@@ -103,3 +103,7 @@ The datasets have been cleaned, filtered and merged for analytical purposes.
 - Ridge Regression: https://doi.org/10.1080/00401706.1970.10488634
 - Random Forests: https://doi.org/10.1023/A:1010933404324
 - Scikit-learn Ridge Regression: https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html
+
+
+# link to github
+https://github.com/binguss-stacks/COM6106--Data-Assessment
